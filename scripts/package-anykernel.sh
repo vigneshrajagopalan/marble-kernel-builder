@@ -31,7 +31,7 @@ sanitize_token() {
 }
 
 case "${PACKAGE_FAMILY:-${ROM_FAMILY:-${KERNEL_SOURCE}}}" in
-  LOS|los|lineageos|evolution-x|aosp-pablo|pa-gr) PACKAGE_FAMILY="LOS" ;;
+  LOS|los|lineageos|evolution-x|aosp-pablo|pa-gr|lunaris) PACKAGE_FAMILY="LOS" ;;
   *) PACKAGE_FAMILY="MELT" ;;
 esac
 source_token="$(sanitize_token "${KERNEL_SOURCE:-melt}")"
@@ -43,6 +43,7 @@ case "${MANAGER}" in
   kernelsu-next) manager_token="ksunext" ;;
   sukisu-ultra)  manager_token="sukisu" ;;
   resukisu)      manager_token="resukisu" ;;
+  bakasu)        manager_token="bakasu" ;;
   *)             manager_token="$(sanitize_token "${MANAGER}")" ;;
 esac
 

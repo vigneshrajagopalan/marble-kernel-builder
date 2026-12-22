@@ -32,7 +32,45 @@ pushd "${KERNEL_DIR}" >/dev/null
 patch_suffix="${susfs_kernel_branch#gki-}"
 main_patch="${patch_root}/50_add_susfs_in_gki-${patch_suffix}.patch"
 if [[ -f "${main_patch}" ]]; then
-  patch -p1 < "${main_patch}"
+  if grep -q 'error = vfs_getattr(&path, stat, request_mask, flags);' fs/stat.c \
+     && grep -A2 'error = vfs_getattr(&path, stat, request_mask, flags);' fs/stat.c | grep -q 'goto out_path;'; then
+    echo "Applying SUSFS fs/stat.c vfs_statx error-check compat fixup"
+    python3 - "${main_patch}" "${work_root}/susfs-compat.patch" <<'PY'
+import sys
+from pathlib import Path
+
+text = Path(sys.argv[1]).read_text(encoding="utf-8")
+old = (
+    " \terror = vfs_getattr(&path, stat, request_mask, flags);\n"
+    "+#ifdef CONFIG_KSU_SUSFS_SUS_KSTAT\n"
+    "+\tif (stat->result_mask & (STATX_SUS_KSTAT_FUSE | STATX_SUS_KSTAT)) {\n"
+    "+\t\tstat->result_mask &= ~(STATX_SUS_KSTAT_FUSE | STATX_SUS_KSTAT);\n"
+    "+\t\tgoto bypass_orig_flow;\n"
+    "+\t}\n"
+    "+#endif // #ifdef CONFIG_KSU_SUSFS_SUS_KSTAT\n"
+    " \tstat->mnt_id = real_mount(path.mnt)->mnt_id;"
+)
+new = (
+    " \terror = vfs_getattr(&path, stat, request_mask, flags);\n"
+    " \tif (error)\n"
+    " \t\tgoto out_path;\n"
+    "+#ifdef CONFIG_KSU_SUSFS_SUS_KSTAT\n"
+    "+\tif (stat->result_mask & (STATX_SUS_KSTAT_FUSE | STATX_SUS_KSTAT)) {\n"
+    "+\t\tstat->result_mask &= ~(STATX_SUS_KSTAT_FUSE | STATX_SUS_KSTAT);\n"
+    "+\t\tgoto bypass_orig_flow;\n"
+    "+\t}\n"
+    "+#endif // #ifdef CONFIG_KSU_SUSFS_SUS_KSTAT\n"
+    " \tstat->mnt_id = real_mount(path.mnt)->mnt_id;"
+)
+if old in text:
+    text = text.replace(old, new, 1)
+    text = text.replace("@@ -190,12 +254,37 @@", "@@ -190,14 +254,39 @@", 1)
+Path(sys.argv[2]).write_text(text, encoding="utf-8")
+PY
+    patch -p1 < "${work_root}/susfs-compat.patch"
+  else
+    patch -p1 < "${main_patch}"
+  fi
 else
   echo "::error::Missing main SUSFS kernel patch for ${susfs_kernel_branch}"
   exit 1

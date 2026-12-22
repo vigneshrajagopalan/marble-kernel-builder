@@ -24,6 +24,14 @@ on:
       enable_susfs:
         required: true
         type: boolean
+      enable_nomount:
+        required: false
+        type: boolean
+        default: false
+      nomount_ref:
+        required: false
+        type: string
+        default: "v2.4.0"
       susfs_version:
         required: true
         type: string
@@ -81,6 +89,8 @@ jobs:
       MANAGER: ${{ inputs.manager }}
       MANAGER_REF: ${{ inputs.manager_ref }}
       ENABLE_SUSFS: ${{ inputs.enable_susfs }}
+      ENABLE_NOMOUNT: ${{ inputs.enable_nomount }}
+      NOMOUNT_REF: ${{ inputs.nomount_ref }}
       SUSFS_VERSION: ${{ inputs.susfs_version }}
       SUSFS_KERNEL_BRANCH: ${{ inputs.susfs_kernel_branch }}
       SUSFS_REF: ${{ inputs.susfs_ref }}
@@ -282,7 +292,7 @@ jobs:
           # shellcheck disable=SC2046
           config_hash="$(sha256sum scripts/build-kernel.sh config/marble.env config/managers.json \
             config/susfs-refs.json config/kernel-sources.json scripts/resolve-kernel-source.sh \
-            scripts/apply-kernel-source-patches.sh \
+            scripts/apply-kernel-source-patches.sh scripts/apply-susfs.sh scripts/apply-nomount.sh \
             $(find patches/kernel-sources -type f 2>/dev/null | sort || true) \
             | sha256sum | cut -d' ' -f1)"
           toolchain_id="${ACTIVE_TOOLCHAIN_ID:-${TOOLCHAIN}}"
@@ -337,6 +347,10 @@ jobs:
       - name: Apply SUSFS
         run: bash scripts/apply-susfs.sh
 
+      - name: Apply NoMount
+        if: ${{ inputs.enable_nomount }}
+        run: bash scripts/apply-nomount.sh
+
       - name: Build kernel
         run: bash scripts/build-kernel.sh
 
@@ -371,6 +385,8 @@ jobs:
             echo "toolchain=${TOOLCHAIN}"
             echo "toolchain_digest=${ACTIVE_TOOLCHAIN_DIGEST}"
             echo "lto=${LTO:-thin}"
+            echo "enable_nomount=${ENABLE_NOMOUNT:-false}"
+            echo "nomount_ref=${NOMOUNT_REF:-}"
             echo "package_family=${PACKAGE_FAMILY:-}"
             echo "quality_channel=${QUALITY_CHANNEL:-experimental}"
             if [[ "${KERNEL_SOURCE:-melt}" == "melt" ]]; then

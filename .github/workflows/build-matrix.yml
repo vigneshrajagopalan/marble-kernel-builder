@@ -23,6 +23,10 @@ on:
         description: "Source: pa-gr (LOS ROMs)"
         type: boolean
         default: false
+      build_source_lunaris:
+        description: "Source: Lunaris 5.10.276 (LOS ROMs)"
+        type: boolean
+        default: false
       build_source_all:
         description: "Source: Build ALL kernel sources"
         type: boolean
@@ -38,6 +42,7 @@ on:
           - evolution-x
           - aosp-pablo
           - pa-gr
+          - lunaris
       # ── Root Managers ──
       build_none:
         description: "Manager: Baseline (No Root)"
@@ -59,10 +64,14 @@ on:
         description: "Manager: ReSukiSU"
         type: boolean
         default: false
+      build_bakasu:
+        description: "Manager: BakaSU"
+        type: boolean
+        default: false
 
       # ── Configuration & Features ──
       enable_susfs:
-        description: "Enable SUSFS (applies to KSUNext, SukiSU Ultra, ReSukiSU)"
+        description: "Enable SUSFS (applies to KSUNext, SukiSU Ultra, ReSukiSU, BakaSU)"
         type: boolean
         default: false
       susfs_version:
@@ -71,6 +80,7 @@ on:
         default: latest
         options:
           - latest
+          - v2.4.0
           - v2.2.0
           - v2.1.0
           - custom
@@ -78,6 +88,14 @@ on:
         description: "SUSFS branch/tag/commit (only for custom version)"
         required: false
         default: ""
+      enable_nomount:
+        description: "Enable built-in NoMount subsystem"
+        type: boolean
+        default: false
+      nomount_ref:
+        description: "NoMount tag or commit"
+        required: false
+        default: "v2.4.0"
       source_ref:
         description: "Override branch/tag/commit (empty = preset default)"
         required: false
@@ -159,12 +177,14 @@ jobs:
           BUILD_SOURCE_EVOLUTION_X: ${{ inputs.build_source_evolution_x }}
           BUILD_SOURCE_AOSP_PABLO: ${{ inputs.build_source_aosp_pablo }}
           BUILD_SOURCE_PA_GR: ${{ inputs.build_source_pa_gr }}
+          BUILD_SOURCE_LUNARIS: ${{ inputs.build_source_lunaris }}
           BUILD_NONE: ${{ inputs.build_none }}
           BUILD_KERNELSU: ${{ inputs.build_kernelsu }}
           KERNEL_SOURCE: ${{ inputs.kernel_source }}
           BUILD_KERNELSU_NEXT: ${{ inputs.build_kernelsu_next }}
           BUILD_SUKISU_ULTRA: ${{ inputs.build_sukisu_ultra }}
           BUILD_RESUKISU: ${{ inputs.build_resukisu }}
+          BUILD_BAKASU: ${{ inputs.build_bakasu }}
           ENABLE_SUSFS: ${{ inputs.enable_susfs }}
         run: |
           matrix="$(bash scripts/generate-build-matrix.sh)"
@@ -186,6 +206,8 @@ jobs:
       manager: ${{ matrix.manager }}
       manager_ref: ""
       enable_susfs: ${{ fromJSON(matrix.enable_susfs) }}
+      enable_nomount: ${{ inputs.enable_nomount }}
+      nomount_ref: ${{ inputs.nomount_ref }}
       susfs_version: ${{ inputs.susfs_version }}
       susfs_kernel_branch: gki-android12-5.10
       susfs_ref: ${{ inputs.susfs_ref }}

@@ -14,7 +14,7 @@ SUSFS_EXPECTED_VERSION="${SUSFS_EXPECTED_VERSION:-}"
 MANAGER_REF="${MANAGER_REF:-}"
 
 case "${MANAGER}" in
-  none|kernelsu|kernelsu-next|sukisu-ultra|resukisu) ;;
+  none|kernelsu|kernelsu-next|sukisu-ultra|resukisu|bakasu) ;;
   *) echo "::error::Unsupported manager: ${MANAGER}"; exit 1 ;;
 esac
 
@@ -66,13 +66,13 @@ if [[ -z "${SOURCE_REF}" || ! "${SOURCE_REF}" =~ ^[A-Za-z0-9._/-]+$ ]]; then
 fi
 
 if [[ "${ENABLE_SUSFS}" == "true" && "${MANAGER}" == "none" ]]; then
-  echo "::error::SUSFS requires a manager. Choose kernelsu, kernelsu-next, sukisu-ultra, resukisu, or custom."
+  echo "::error::SUSFS requires a manager. Choose kernelsu, kernelsu-next, sukisu-ultra, resukisu, bakasu, or custom."
   exit 1
 fi
 
 case "${SUSFS_VERSION}" in
-  latest|v2.2.0|v2.1.0|custom) ;;
-  *) echo "::error::SUSFS_VERSION must be latest, v2.2.0, v2.1.0, or custom, got ${SUSFS_VERSION}"; exit 1 ;;
+  latest|v2.4.0|v2.2.0|v2.1.0|custom) ;;
+  *) echo "::error::SUSFS_VERSION must be latest, v2.4.0, v2.2.0, v2.1.0, or custom, got ${SUSFS_VERSION}"; exit 1 ;;
 esac
 
 if [[ "${ENABLE_SUSFS}" == "true" ]]; then
@@ -89,6 +89,9 @@ if [[ "${ENABLE_SUSFS}" == "true" ]]; then
       ;;
     resukisu)
       [[ -z "${MANAGER_REF}" || "${MANAGER_REF}" == "main" ]] || { echo "::error::ReSukiSU + SUSFS requires official ref main"; exit 1; }
+      ;;
+    bakasu)
+      [[ -z "${MANAGER_REF}" || "${MANAGER_REF}" == "main" ]] || { echo "::error::BakaSU + SUSFS requires official ref main"; exit 1; }
       ;;
   esac
   if [[ "${SUSFS_KERNEL_BRANCH}" != "gki-android12-5.10" ]]; then

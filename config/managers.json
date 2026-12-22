@@ -43,5 +43,14 @@
     "setup_path": "kernel/setup.sh",
     "status": "official",
     "notes": "Official main branch includes manager-side SUSFS support."
+  },
+  "bakasu": {
+    "display": "BakaSU",
+    "repo": "Baka-SU/BakaSU",
+    "default_ref": "main",
+    "susfs_ref": "main",
+    "setup_path": "kernel/setup.sh",
+    "status": "official",
+    "notes": "Official main branch includes manager-side SUSFS v2.4.0 and priority_uid_filter support."
   }
 }

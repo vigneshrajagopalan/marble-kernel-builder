@@ -23,6 +23,7 @@ source_flags = [
     ("evolution-x", os.environ.get("BUILD_SOURCE_EVOLUTION_X", "false")),
     ("aosp-pablo", os.environ.get("BUILD_SOURCE_AOSP_PABLO", "false")),
     ("pa-gr", os.environ.get("BUILD_SOURCE_PA_GR", "false")),
+    ("lunaris", os.environ.get("BUILD_SOURCE_LUNARIS", "false")),
 ]
 
 ks_env = os.environ.get("KERNEL_SOURCE", "").strip()
@@ -46,6 +47,7 @@ manager_flags = [
     ("kernelsu-next", os.environ.get("BUILD_KERNELSU_NEXT", "false")),
     ("sukisu-ultra", os.environ.get("BUILD_SUKISU_ULTRA", "false")),
     ("resukisu", os.environ.get("BUILD_RESUKISU", "false")),
+    ("bakasu", os.environ.get("BUILD_BAKASU", "false")),
 ]
 
 selected_managers = [m for m, w in manager_flags if w == "true"]

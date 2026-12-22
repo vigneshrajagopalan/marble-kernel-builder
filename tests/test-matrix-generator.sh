@@ -54,8 +54,30 @@ import json
 import sys
 data = json.loads(sys.argv[1])
 sources = [item["kernel_source"] for item in data["include"]]
-assert sources == ["melt", "lineageos", "evolution-x", "aosp-pablo", "pa-gr"]
+assert sources == ["melt", "lineageos", "evolution-x", "aosp-pablo", "pa-gr", "lunaris"]
 PY
+
+bakasu_matrix="$(
+  BUILD_SOURCE_MELT=false \
+  BUILD_SOURCE_LUNARIS=true \
+  BUILD_BAKASU=true \
+  ENABLE_SUSFS=true \
+  GITHUB_OUTPUT=/dev/null \
+  PYTHON="${PYTHON}" \
+  bash scripts/generate-build-matrix.sh
+)"
+"${PYTHON}" - "${bakasu_matrix}" <<'PY'
+import json
+import sys
+data = json.loads(sys.argv[1])
+assert data["include"] == [{
+    "kernel_source": "lunaris",
+    "manager": "bakasu",
+    "enable_susfs": "true",
+    "label": "lunaris-bakasu-susfs",
+}]
+PY
+
 if BUILD_KERNELSU=true ENABLE_SUSFS=true GITHUB_OUTPUT=/dev/null \
   bash scripts/generate-build-matrix.sh >/dev/null 2>&1; then
   echo "FAIL: KernelSU + SUSFS matrix generation should be rejected" >&2

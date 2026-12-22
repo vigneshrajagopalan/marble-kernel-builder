@@ -7,6 +7,7 @@ KERNEL_DIR="${KERNEL_DIR:-kernel-source}"
 BUILD_SCOPE="${BUILD_SCOPE:-image-only}"
 MANAGER="${MANAGER:-none}"
 ENABLE_SUSFS="${ENABLE_SUSFS:-false}"
+ENABLE_NOMOUNT="${ENABLE_NOMOUNT:-false}"
 JOBS="${JOBS:-$(nproc)}"
 USE_CCACHE="${USE_CCACHE:-true}"
 TOOLCHAIN="${TOOLCHAIN:-android-r416183b}"
@@ -107,6 +108,10 @@ if [[ "${MANAGER}" != "none" ]]; then
 fi
 if [[ "${ENABLE_SUSFS}" == "true" ]]; then
   scripts/config --file "${OUT_DIR}/.config" -e KSU_SUSFS
+  scripts/config --file "${OUT_DIR}/.config" -e KSU_SUSFS_PRIORITY_UID_FILTER
+fi
+if [[ "${ENABLE_NOMOUNT}" == "true" ]]; then
+  scripts/config --file "${OUT_DIR}/.config" -e NOMOUNT
 fi
 
 # Apply selectable Clang LTO for all presets (including gki_fragments / Melt).
@@ -143,6 +148,16 @@ if [[ "${MANAGER}" != "none" ]] && ! grep -q '^CONFIG_KSU=y$' "${OUT_DIR}/.confi
 fi
 if [[ "${ENABLE_SUSFS}" == "true" ]] && ! grep -q '^CONFIG_KSU_SUSFS=y$' "${OUT_DIR}/.config"; then
   echo "::error::CONFIG_KSU_SUSFS is not enabled in the final kernel config"
+  exit 1
+fi
+if [[ "${ENABLE_SUSFS}" == "true" ]] && grep -q '^config KSU_SUSFS_PRIORITY_UID_FILTER$' drivers/kernelsu/Kconfig 2>/dev/null; then
+  if ! grep -q '^CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y$' "${OUT_DIR}/.config"; then
+    echo "::error::CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER is not enabled in the final kernel config"
+    exit 1
+  fi
+fi
+if [[ "${ENABLE_NOMOUNT}" == "true" ]] && ! grep -q '^CONFIG_NOMOUNT=y$' "${OUT_DIR}/.config"; then
+  echo "::error::CONFIG_NOMOUNT is not enabled in the final kernel config"
   exit 1
 fi
 

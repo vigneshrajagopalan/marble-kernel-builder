@@ -1,5 +1,10 @@
 {
   "gki-android12-5.10": {
+    "v2.4.0": {
+      "ref": "6f9968f20f0afa11a21f40ed159262c3b3881c73",
+      "commit": "6f9968f20f0afa11a21f40ed159262c3b3881c73",
+      "notes": "Upstream gki-android12-5.10 tip on 2026-12-22; susfs.h reports v2.4.0 with priority_uid_filter."
+    },
     "v2.2.0": {
       "ref": "4003ecf2d01c6d13fa8edf6c4f2607365738dc3d",
       "commit": "4003ecf2d01c6d13fa8edf6c4f2607365738dc3d",
