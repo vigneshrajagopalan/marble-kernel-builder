@@ -96,8 +96,8 @@
   "lunaris": {
     "display": "Lunaris",
     "author": "dhanush281",
-    "repo": "dhanush281/android_kernel_xiaomi_sm8450",
-    "default_ref": "5.10.276",
+    "repo": "PocoF5-Development/android_kernel_xiaomi_sm8450",
+    "default_ref": "460724674bc39f0cfbf83d62c3a1ab9dafa6e608",
     "rom_label": "Lunaris",
     "rom_family": "los",
     "rom_support": "Lunaris A16 and LOS-based custom ROMs only",
@@ -110,6 +110,6 @@
       "vendor/debugfs.config"
     ],
     "recommended_toolchain": "llvm-22.1.8",
-    "notes": "Lunaris AOSP 5.10.276 SM8450 kernel for Poco F5 (marble / marblein). LOS-based custom ROMs only."
+    "notes": "Lunaris AOSP 5.10.276 SM8450 kernel for Poco F5 (marble / marblein). Pinned to the exact commit the ROM kernel reports in /proc/version (-g460724674bc3, PocoF5-Development lineage-23.2); image-only flashes must match the ROM modules' source or MODVERSIONS rejects them. Re-pin after each ROM update. LOS-based custom ROMs only."
   }
 }

@@ -39,7 +39,7 @@ for preset_repo in \
   "evolution-x|Evolution-X-Devices/kernel_xiaomi_sm8450|cnb|Evolution-X" \
   "aosp-pablo|aosp-pablo/android_kernel_xiaomi_sm8450|16|aosp-pablo" \
   "pa-gr|pa-gr/android_kernel_xiaomi_sm8450|vauxite|pa-gr" \
-  "lunaris|dhanush281/android_kernel_xiaomi_sm8450|5.10.276|dhanush281"
+  "lunaris|PocoF5-Development/android_kernel_xiaomi_sm8450|460724674bc39f0cfbf83d62c3a1ab9dafa6e608|dhanush281"
 do
   IFS='|' read -r preset repo ref author <<<"${preset_repo}"
   out="$(
