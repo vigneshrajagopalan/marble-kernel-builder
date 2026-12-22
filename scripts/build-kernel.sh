@@ -161,11 +161,31 @@ if [[ "${ENABLE_NOMOUNT}" == "true" ]] && ! grep -q '^CONFIG_NOMOUNT=y$' "${OUT_
   exit 1
 fi
 
+case "${LTO}" in
+  none) expected_lto=CONFIG_LTO_NONE ;;
+  thin) expected_lto=CONFIG_LTO_CLANG_THIN ;;
+  full) expected_lto=CONFIG_LTO_CLANG_FULL ;;
+esac
+if [[ "${KERNEL_SOURCE:-}" == "lunaris" ]]; then
+  grep -qx "${expected_lto}=y" "${OUT_DIR}/.config" || {
+    echo "::error::Requested LTO=${LTO} (${expected_lto}=y) was not selected by Kconfig"
+    exit 1
+  }
+  if [[ "${LTO}" != "none" ]]; then
+    grep -qx 'CONFIG_CFI_CLANG=y' "${OUT_DIR}/.config" || {
+      echo "::error::Stock CONFIG_CFI_CLANG=y was lost"
+      exit 1
+    }
+  fi
+  cp "${OUT_DIR}/.config" "${RELEASE_DIR}/kernel.config"
+fi
+
 targets=(Image)
 if [[ "${BUILD_SCOPE}" == "full" ]]; then
   targets+=(modules dtbs)
 fi
 
+link_args=()
 if [[ "${LTO}" == "thin" ]]; then
   # Cap ThinLTO parallel codegen on free runners (~7 GiB) to avoid OOM during link.
   THINLTO_JOBS="${THINLTO_JOBS:-2}"
@@ -179,13 +199,13 @@ if [[ "${LTO}" == "thin" ]]; then
       "${THINLTO_JOBS}" "${THINLTO_CACHE_DIR}"
   } > "${wrapper}"
   chmod +x "${wrapper}"
-  export LD="${wrapper}"
+  link_args+=("LD=${wrapper}")
   export HOSTLD="${wrapper}"
   export THINLTO_CACHE_DIR
   echo "ThinLTO jobs=${THINLTO_JOBS} cache=${THINLTO_CACHE_DIR} via ${wrapper}" | tee -a "${RELEASE_DIR}/build.log"
 fi
 
-make -j"${JOBS}" O="${OUT_DIR}" ARCH="${ARCH}" LLVM=1 LLVM_IAS=1 CC="${CC}" "${targets[@]}" 2>&1 | tee -a "${RELEASE_DIR}/build.log"
+make -j"${JOBS}" O="${OUT_DIR}" ARCH="${ARCH}" LLVM=1 LLVM_IAS=1 CC="${CC}" "${link_args[@]}" "${targets[@]}" 2>&1 | tee -a "${RELEASE_DIR}/build.log"
 
 image_path="${OUT_DIR}/arch/arm64/boot/Image"
 if [[ ! -s "${image_path}" ]]; then

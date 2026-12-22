@@ -34,40 +34,46 @@ main_patch="${patch_root}/50_add_susfs_in_gki-${patch_suffix}.patch"
 if [[ -f "${main_patch}" ]]; then
   if grep -q 'error = vfs_getattr(&path, stat, request_mask, flags);' fs/stat.c \
      && grep -A2 'error = vfs_getattr(&path, stat, request_mask, flags);' fs/stat.c | grep -q 'goto out_path;'; then
-    echo "Applying SUSFS fs/stat.c vfs_statx error-check compat fixup"
+    echo "Applying SUSFS 5.10.276 zero-fuzz compat fixup (fs/namespace.c + fs/stat.c)"
     python3 - "${main_patch}" "${work_root}/susfs-compat.patch" <<'PY'
+import re
 import sys
 from pathlib import Path
 
-text = Path(sys.argv[1]).read_text(encoding="utf-8")
-old = (
-    " \terror = vfs_getattr(&path, stat, request_mask, flags);\n"
-    "+#ifdef CONFIG_KSU_SUSFS_SUS_KSTAT\n"
-    "+\tif (stat->result_mask & (STATX_SUS_KSTAT_FUSE | STATX_SUS_KSTAT)) {\n"
-    "+\t\tstat->result_mask &= ~(STATX_SUS_KSTAT_FUSE | STATX_SUS_KSTAT);\n"
-    "+\t\tgoto bypass_orig_flow;\n"
-    "+\t}\n"
-    "+#endif // #ifdef CONFIG_KSU_SUSFS_SUS_KSTAT\n"
-    " \tstat->mnt_id = real_mount(path.mnt)->mnt_id;"
-)
-new = (
-    " \terror = vfs_getattr(&path, stat, request_mask, flags);\n"
-    " \tif (error)\n"
-    " \t\tgoto out_path;\n"
-    "+#ifdef CONFIG_KSU_SUSFS_SUS_KSTAT\n"
-    "+\tif (stat->result_mask & (STATX_SUS_KSTAT_FUSE | STATX_SUS_KSTAT)) {\n"
-    "+\t\tstat->result_mask &= ~(STATX_SUS_KSTAT_FUSE | STATX_SUS_KSTAT);\n"
-    "+\t\tgoto bypass_orig_flow;\n"
-    "+\t}\n"
-    "+#endif // #ifdef CONFIG_KSU_SUSFS_SUS_KSTAT\n"
-    " \tstat->mnt_id = real_mount(path.mnt)->mnt_id;"
-)
-if old in text:
-    text = text.replace(old, new, 1)
-    text = text.replace("@@ -190,12 +254,37 @@", "@@ -190,14 +254,39 @@", 1)
-Path(sys.argv[2]).write_text(text, encoding="utf-8")
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise SystemExit(f"Unexpected SUSFS patch context: {old!r}")
+    return text.replace(old, new, 1)
+
+patch = Path(sys.argv[1]).read_text(encoding="utf-8")
+parts = re.split(r"(?=^diff --git )", patch, flags=re.M)
+seen = set()
+for i, part in enumerate(parts):
+    if part.startswith("diff --git a/fs/namespace.c b/fs/namespace.c\n"):
+        old = " \tmnt->mnt.mnt_flags &= ~(MNT_WRITE_HOLD|MNT_MARKED|MNT_INTERNAL);\n"
+        if old in part:
+            parts[i] = replace_once(part, old, old.replace("MNT_INTERNAL)", "MNT_INTERNAL|MNT_UMOUNT)"))
+            seen.add("namespace")
+    elif part.startswith("diff --git a/fs/stat.c b/fs/stat.c\n"):
+        hunks = re.split(r"(?=^@@ )", part, flags=re.M)
+        for j, hunk in enumerate(hunks):
+            if hunk.startswith("@@ -190,12 +254,37 @@"):
+                anchor = " \terror = vfs_getattr(&path, stat, request_mask, flags);\n"
+                hunk = replace_once(hunk, anchor, anchor + " \tif (error)\n \t\tgoto out_path;\n")
+                hunks[j] = replace_once(hunk, "@@ -190,12 +254,37 @@", "@@ -190,14 +254,39 @@")
+                seen.add("stat")
+        parts[i] = "".join(hunks)
+if "stat" not in seen:
+    raise SystemExit("Expected fs/stat.c SUSFS compatibility hunk")
+Path(sys.argv[2]).write_text("".join(parts), encoding="utf-8")
+print(f"Adjusted SUSFS context hunks: {sorted(seen)}")
 PY
-    patch -p1 < "${work_root}/susfs-compat.patch"
+    if grep -q 'MNT_INTERNAL|MNT_UMOUNT' fs/namespace.c; then
+      patch --dry-run --batch --forward --fuzz=0 -p1 < "${work_root}/susfs-compat.patch"
+      patch --batch --forward --fuzz=0 -p1 < "${work_root}/susfs-compat.patch"
+    else
+      patch -p1 < "${work_root}/susfs-compat.patch"
+    fi
   else
     patch -p1 < "${main_patch}"
   fi
