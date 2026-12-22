@@ -180,6 +180,15 @@ if [[ "${KERNEL_SOURCE:-}" == "lunaris" ]]; then
   cp "${OUT_DIR}/.config" "${RELEASE_DIR}/kernel.config"
 fi
 
+# The CI checkout carries uncommitted manager/SUSFS/NoMount edits, which makes
+# scripts/setlocalversion append "-dirty". Pin the scm suffix to the clean source
+# commit so the release string matches the ROM's stock kernel (e.g. -g460724674bc3).
+if git rev-parse --git-dir >/dev/null 2>&1; then
+  scm_suffix="-g$(git rev-parse --short=12 HEAD)"
+  printf '%s\n' "${scm_suffix}" > .scmversion
+  echo "Pinned kernel scm version suffix: ${scm_suffix}" | tee -a "${RELEASE_DIR}/build.log"
+fi
+
 targets=(Image)
 if [[ "${BUILD_SCOPE}" == "full" ]]; then
   targets+=(modules dtbs)
